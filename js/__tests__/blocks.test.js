@@ -2002,6 +2002,19 @@ describe("Blocks Foundation", () => {
             expect(blocks.actionHistory[0].type).toBe("trash");
         });
 
+        it("keeps a redone delete in the history when the trash is over its limit", async () => {
+            const blocks = new Blocks(mockActivity);
+            blocks.blockList = { 2: { trash: false } };
+            blocks.trashStacks = Array.from({ length: 101 }, (_, i) => i + 10);
+            blocks.findDragGroup = jest.fn(() => (blocks.dragGroup = []));
+            blocks.sendStackToTrash = jest.fn(() => blocks.trimTrashHistory());
+            blocks.redoActionHistory.push({ type: "trash", blockId: 2 });
+
+            await blocks.redoAction();
+
+            expect(blocks.actionHistory).toEqual([{ type: "trash", blockId: 2 }]);
+        });
+
         it("should gracefully handle empty history stacks", async () => {
             const blocks = new Blocks(mockActivity);
             await blocks.undoAction();
