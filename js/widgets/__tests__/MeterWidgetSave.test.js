@@ -50,6 +50,20 @@ describe("MeterWidgetSave", () => {
         expect(MeterWidget.prototype._save).toBe(MeterWidgetSave.prototype._save);
     });
 
+    test("saves the translated default action name, so it calls the project's action", () => {
+        const identity = global._;
+        global._ = msg => (msg === "action" ? "acci\u00f3n" : msg);
+        widget._strongBeats = [true, false, true, false, true];
+
+        widget._save();
+        global._ = identity;
+
+        const names = loadNewBlocks.mock.calls[0][0]
+            .filter(block => block[1][0] === "text")
+            .map(block => block[1][1].value);
+        expect(names).toEqual(["acci\u00f3n", "acci\u00f3n", "acci\u00f3n"]);
+    });
+
     test("makes one on strong beat do block for one strong beat", () => {
         widget._strongBeats = [false, false, true, false];
 
