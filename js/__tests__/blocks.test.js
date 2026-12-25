@@ -2002,6 +2002,32 @@ describe("Blocks Foundation", () => {
             expect(blocks.actionHistory[0].type).toBe("trash");
         });
 
+        it.each(["trash", "move"])(
+            "removes the note's placeholder silence before undoing a %s",
+            async type => {
+                const blocks = new Blocks(mockActivity);
+                blocks.activity.refreshCanvas = jest.fn();
+                blocks.activity._restoreTrashById = jest.fn();
+                const note = { isNoteContainer: () => true, connections: [null, null, 1, null] };
+                const spacer = { name: "vspace", connections: [0, 2], hide: jest.fn() };
+                const silence = { name: "rest2", connections: [1, null], hide: jest.fn() };
+                const removed = { name: "vspace", connections: [null, null] };
+                blocks.blockList = [note, spacer, silence, removed];
+                blocks.moveBlock = jest.fn();
+                let slotWhenDocked;
+                blocks._dockStack = jest.fn(async () => {
+                    slotWhenDocked = note.connections[2];
+                    return true;
+                });
+                blocks.actionHistory.push({ type, blockId: 3, from: { parent: 0, slot: 2 } });
+
+                await blocks.undoAction();
+
+                expect(slotWhenDocked).toBeNull();
+                expect([spacer.trash, silence.trash]).toEqual([true, true]);
+            }
+        );
+
         it("should gracefully handle empty history stacks", async () => {
             const blocks = new Blocks(mockActivity);
             await blocks.undoAction();

@@ -9099,6 +9099,10 @@ class Blocks {
                 this.adjustDocks(this.findTopBlock(parent), true);
             }
 
+            if (dock === action.from) {
+                this._removeNotePlaceholder(dock);
+            }
+
             if (!(await this._dockStack(blk, dock))) {
                 this.moveBlock(blk, x, y);
             }
@@ -9123,6 +9127,32 @@ class Blocks {
             }
             this.adjustExpandableClampBlock();
             this.adjustDocks(this.findTopBlock(parent), true);
+        };
+
+        /**
+         * Taking everything out of a note leaves a new spacer and silence behind.
+         * Remove them before undo puts the contents back.
+         * @param {{parent: number|null, slot: number|null}} dock
+         * @private
+         */
+        this._removeNotePlaceholder = ({ parent, slot } = {}) => {
+            const note = this.blockList[parent];
+            if (!note?.isNoteContainer?.() || slot !== 2) {
+                return;
+            }
+
+            const spacer = this.blockList[note.connections[slot]];
+            const silence = this.blockList[spacer?.connections[1]];
+            if (spacer?.name !== "vspace" || silence?.name !== "rest2" || silence.connections[1]) {
+                return;
+            }
+
+            note.connections[slot] = null;
+            for (const block of [spacer, silence]) {
+                block.hide();
+                block.trash = true;
+                block.connections = [null, null];
+            }
         };
 
         /**
@@ -9241,6 +9271,7 @@ class Blocks {
                 this.activity.refreshCanvas();
             } else if (action.type === "trash") {
                 this.activity._restoreTrashById(action.blockId);
+                this._removeNotePlaceholder(action.from);
                 await this._dockStack(action.blockId, action.from);
             } else if (action.type === "restore") {
                 const block = this.blockList[action.blockId];
