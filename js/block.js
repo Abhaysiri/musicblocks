@@ -5380,6 +5380,7 @@ class Block {
         }
 
         c = this.connections[0];
+        let sharedName = null;
         // Capture the value the user actually typed before any collision resolution
         // so the second action switch can always detect a user-initiated rename.
         const typedActionValue = newValue;
@@ -5628,6 +5629,13 @@ class Block {
                             this.blocks.newNamedboxBlock(this.value);
                         }
 
+                        // A box that already has the new name is merged with this
+                        // one, so note its blocks for undo.
+                        if (oldValue !== newValue && !this.blocks.isUndoingOrRedoing) {
+                            sharedName = this.blocks.boxNameBlocks(newValue);
+                            sharedName.delete(this);
+                        }
+
                         // Rename both box <- name and namedbox blocks.
                         this.blocks.renameBoxes(oldValue, newValue);
                         this.blocks.renameNamedboxes(oldValue, newValue);
@@ -5672,6 +5680,10 @@ class Block {
                 oldText,
                 this.text ? this.text.text : null
             );
+            const action = this.blocks.actionHistory?.at(-1);
+            if (sharedName?.size && action?.blockId === this.blockIndex) {
+                action.sharedName = sharedName;
+            }
             delete this._capturedInitialValue;
             delete this._capturedInitialText;
         }

@@ -3380,6 +3380,7 @@ describe("Block Foundation", () => {
             mockBlocksForRename.renameNamedboxes = jest.fn();
             mockBlocksForRename.renameStoreinBoxes = jest.fn();
             mockBlocksForRename.renameStorein2Boxes = jest.fn();
+            mockBlocksForRename.boxNameBlocks = jest.fn(() => new Set());
             mockBlocksForRename.palettes = {
                 hide: jest.fn(),
                 show: jest.fn(),

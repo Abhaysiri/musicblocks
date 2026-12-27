@@ -4535,6 +4535,28 @@ class Blocks {
          * @public
          * return {void}
          */
+        /**
+         * The blocks that refer to the box of the given name.
+         * @param {string} name
+         * @public
+         * @returns {Set<Block>}
+         */
+        this.boxNameBlocks = name =>
+            new Set(
+                this.blockList.filter(block => {
+                    if (!block || block.trash) return false;
+                    if (block.name === "storein2" || block.name === "namedbox") {
+                        return block.privateData === name;
+                    }
+                    const parent = this.blockList[block.connections?.[0]];
+                    return (
+                        block.name === "text" &&
+                        (parent?.name === "box" || parent?.name === "storein") &&
+                        block.value === name
+                    );
+                })
+            );
+
         this.renameBoxes = (oldName, newName) => {
             if (oldName === newName || oldName === _("box")) {
                 return;
@@ -4543,7 +4565,7 @@ class Blocks {
             // Collect blocks to update for batched cache update
             const blocksToUpdate = [];
             for (const block of this.blockList) {
-                if (!block || block.trash) continue;
+                if (!block || block.trash || this._keepBoxName?.has(block)) continue;
                 if (block.name === "text") {
                     const c = block.connections[0];
                     if (c !== null && this.blockList[c].name === "box") {
@@ -4585,7 +4607,7 @@ class Blocks {
             // Collect blocks to update for batched cache update
             const blocksToUpdate = [];
             for (const block of this.blockList) {
-                if (!block || block.trash) continue;
+                if (!block || block.trash || this._keepBoxName?.has(block)) continue;
                 if (block.name === "text") {
                     const c = block.connections[0];
                     if (c !== null && this.blockList[c].name === "storein") {
@@ -4640,7 +4662,7 @@ class Blocks {
             // Collect blocks to update for batched cache update
             const blocksToUpdate = [];
             for (const block of this.blockList) {
-                if (!block || block.trash) continue;
+                if (!block || block.trash || this._keepBoxName?.has(block)) continue;
                 if (block.name === "storein2") {
                     if (block.privateData === oldName) {
                         block.privateData = newName;
@@ -4686,7 +4708,7 @@ class Blocks {
             // Collect blocks to update for batched cache update
             const blocksToUpdate = [];
             for (const block of this.blockList) {
-                if (!block || block.trash) continue;
+                if (!block || block.trash || this._keepBoxName?.has(block)) continue;
                 if (block.name === "namedbox") {
                     if (block.privateData === oldName) {
                         block.privateData = newName;
@@ -9475,6 +9497,8 @@ class Blocks {
                 const block = this.blockList[action.blockId];
                 if (block) this.sendStackToTrash(block);
             } else if (action.type === "value_change") {
+                // Blocks that had the new name before this edit must keep it.
+                this._keepBoxName = action.sharedName;
                 applyValueChange(
                     action.blockId,
                     action.oldValue,
@@ -9482,6 +9506,7 @@ class Blocks {
                     action.oldCustomID,
                     action.oldOctave
                 );
+                this._keepBoxName = null;
             }
 
             redoHistory.push(action);

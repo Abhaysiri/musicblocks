@@ -11321,3 +11321,73 @@ describe("Undo and redo of an insert into an occupied arg-clamp slot", () => {
         }
     });
 });
+
+describe("undo of a box rename", () => {
+    const Block = jest.requireActual("../block");
+    let blocks;
+
+    const plain = (name, connections, value) => ({
+        name,
+        connections,
+        value,
+        privateData: value,
+        text: { text: value },
+        container: { updateCache: jest.fn() },
+        regenerateArtwork: jest.fn()
+    });
+    const nameBlock = (parent, value) =>
+        Object.assign(Object.create(Block.prototype), plain("text", [parent], value), {
+            blocks,
+            activity: blocks.activity,
+            label: null,
+            labelattr: null,
+            container: { updateCache: jest.fn(), setChildIndex: jest.fn(), children: [] },
+            updateCache: jest.fn(),
+            _updateAccessibleElement: jest.fn(),
+            hasWideLabel: () => true
+        });
+
+    beforeEach(() => {
+        global.docById.mockReturnValue({ style: {} });
+        blocks = new Blocks({
+            palettes: { dict: {}, hide: jest.fn(), show: jest.fn(), updatePalettes: jest.fn() },
+            refreshCanvas: jest.fn()
+        });
+        blocks.newStorein2Block = jest.fn();
+        blocks.newNamedboxBlock = jest.fn();
+        blocks.blockList = [
+            plain("storein", [null, 1, null, null]),
+            nameBlock(0, "a"),
+            plain("storein", [null, 3, null, null]),
+            nameBlock(2, "b"),
+            plain("namedbox", [null], "b"),
+            plain("namedbox", [null], "a"),
+            plain("storein2", [null, null, null], "b")
+        ];
+        blocks.blockList.forEach((block, i) => (block.blockIndex = i));
+    });
+
+    afterEach(() => {
+        global.docById.mockReset();
+    });
+
+    it("leaves the box that already had the new name alone", async () => {
+        const names = () =>
+            [1, 3]
+                .map(i => blocks.blockList[i].value)
+                .concat([4, 5, 6].map(i => blocks.blockList[i].privateData));
+        const edited = blocks.blockList[1];
+        edited.label = { value: "b", style: {} };
+        edited._labelChanged(true, false);
+        expect(names()).toEqual(["b", "b", "b", "b", "b"]);
+
+        await blocks.undoAction();
+        expect(names()).toEqual(["a", "b", "b", "a", "b"]);
+
+        await blocks.redoAction();
+        expect(names()).toEqual(["b", "b", "b", "b", "b"]);
+
+        await blocks.undoAction();
+        expect(names()).toEqual(["a", "b", "b", "a", "b"]);
+    });
+});
