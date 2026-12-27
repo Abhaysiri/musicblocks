@@ -2256,6 +2256,23 @@ describe("noteCounter regression behavior", () => {
         expect(singer.previousNotePlayed).toBeNull();
     });
 
+    test.each(["noteCounter", "numberOfNotes"])(
+        "%s keeps the pen color a Set color block changes while counting",
+        counter => {
+            turtleMock.painter.canvasColor = "#ff0068";
+            Object.assign(activityMock.logo, { turtleHeaps: {}, turtleDicts: {} });
+            activityMock.logo.runFromBlockNow = jest.fn(() => {
+                turtleMock.painter.color = 50;
+                turtleMock.painter.canvasColor = "#00c286";
+            });
+
+            Singer[counter](logoMock, 0, 1);
+
+            expect(turtleMock.painter.color).toBe(0);
+            expect(turtleMock.painter.canvasColor).toBe("#ff0068");
+        }
+    );
+
     test("should push and pop justCounting correctly", () => {
         const originalLength = singer.justCounting.length;
         Singer.noteCounter(logoMock, 0, 1);
